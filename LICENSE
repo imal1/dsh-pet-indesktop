@@ -19,3 +19,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Third-party assets
+
+The PC2005 pet media and prompt originals listed in
+upstream/pc2005-dsh-pet/manifest.json are governed by their upstream terms.
+See section 2 of THIRD_PARTY_NOTICES.md for attribution, character-image
+licensing and entries whose redistribution terms are unconfirmed.

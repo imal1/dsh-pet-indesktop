@@ -9,6 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "upstream/pc2005-dsh-pet/manifest.json"
 
 
+def git_blob_id(data: bytes) -> str:
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
 def test_every_pinned_original_is_available():
     manifest = json.loads(INDEX.read_text(encoding="utf-8"))
     assert manifest["commit"] == "bea9f734ae540a5815db0dacee38093fd79c9a02"
@@ -23,8 +27,7 @@ def test_every_pinned_original_is_available():
         path = ROOT / row["local"]
         data = path.read_bytes()
         assert len(data) == row["size"], path
-        blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
-        assert blob == row["blob"], path
+        assert git_blob_id(data) == row["blob"], path
 
 
 def test_same_name_variant_preserves_the_playable_original():
@@ -35,7 +38,7 @@ def test_same_name_variant_preserves_the_playable_original():
         "assets/characters/shenshen/videos/random/深度思考碎碎念.webm"
     )
     data = current.read_bytes()
-    assert hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == (
+    assert git_blob_id(data) == (
         "a4082cf30b60e02b4928c501c5416cbe14519724"
     )
     assert (ROOT / row["local"]).is_relative_to(INDEX.parent)
