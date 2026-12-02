@@ -116,16 +116,10 @@ def test_unknown_layer_falls_back_to_fact():
 
 
 def test_load_grouped_is_four_groups_and_newest_first(tmp_path):
-    ticks = iter(
-        [
-            NOW,
-            NOW + timedelta(minutes=1),
-            NOW + timedelta(minutes=2),
-            NOW + timedelta(minutes=3),
-            NOW + timedelta(minutes=4),
-        ]
-    )
-    mem = ChatMemory(tmp_path / "memory.json", clock=lambda: next(ticks))
+    from itertools import count
+
+    minutes = count()
+    mem = ChatMemory(tmp_path / "memory.json", clock=lambda: NOW + timedelta(minutes=next(minutes)))
     mem.add("旧事实", layer="fact")
     mem.add("新事实", layer="fact")
     mem.add("偏好", layer="user")

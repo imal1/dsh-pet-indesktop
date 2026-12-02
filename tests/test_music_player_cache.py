@@ -728,6 +728,8 @@ def test_ui_ready_prewarm_schedules_music_player_cache_warm(monkeypatch):
 
 def test_launch_player_resolves_in_worker_thread_not_calling_thread(monkeypatch):
     """路径解析必须发生在 worker 线程（冷缓存时 6s+ 的扫描不能压回 GUI 线程）。"""
+    from types import SimpleNamespace
+
     from pet.music import now_playing
     from pet.context_menus import shared
 
@@ -746,6 +748,7 @@ def test_launch_player_resolves_in_worker_thread_not_calling_thread(monkeypatch)
         played.append((exe_name, threading.get_ident()))
         return True  # 会话已在跑：worker 到此收工，不进启动/轮询分支
 
+    monkeypatch.setattr(music_players, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(music_players, "find_player", fake_find)
     monkeypatch.setattr(now_playing, "play_session_for", fake_play)
     pet = _QtPet()

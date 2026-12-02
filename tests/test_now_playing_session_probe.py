@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -118,6 +119,7 @@ def _install(monkeypatch, *, sessions=None, mode="ok", records=None):
                 await asyncio.Event().wait()      # 永不完成的请求
             return _Manager(sessions)
 
+    monkeypatch.setattr(now_playing, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(now_playing, "_import_winrt", lambda: Cls)
     return records
 

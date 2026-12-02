@@ -101,7 +101,8 @@ def _dialog(tmp_path, monkeypatch):
 
 def _tokens(text: str) -> frozenset[str]:
     """命中判据：缩写 ∪ IP 字面量 ∪ 黑名单词。"""
-    found = set(_ABBREV.findall(text)) | set(_IPV4.findall(text))
+    # “QQ音乐”是播放器名。保留对单独 QQ 及相邻技术缩写的检查。
+    found = set(_ABBREV.findall(text.replace("QQ音乐", " "))) | set(_IPV4.findall(text))
     found |= {word for word in _BLACKLIST if word in text}
     return frozenset(found)
 
@@ -166,6 +167,8 @@ def test_abbrev_criteria_lets_product_names_through_but_keeps_chinese_adjacency(
     # 紧贴中文的缩写照旧命中（左右两侧都试）。
     assert "CPU" in _tokens("CPU使用率检测")
     assert "CPU" in _tokens("检测使用率CPU")
+    assert _tokens("QQ音乐使用SMTC") == {"SMTC"}
+    assert _tokens("QQ") == {"QQ"}
     assert "GPU" in _tokens("与该显卡GPU共享同一块显存")
     # 行首 / 空格后 / 标点后的缩写一个都不许漏。
     assert _ABBREV.findall("SMTC 与 UDP、DNS 上报") == ["SMTC", "UDP", "DNS"]

@@ -145,6 +145,8 @@
 
 ## PR 报告存档
 
+- [本地分支十项回归修复（2026-12-03）](PR-REPORT-LOCAL-TEST-REGRESSIONS-2026-12-03.md)：排查话题恢复后仍显示归档、节假日表外回退或跨平台音乐测试失败时查阅。
+
 - [PC2005 角色资源原件与校验（2026-12-02）](PR-REPORT-PC2005-ASSETS-2026-12-02.md)：检索原件位置、更新上游固定版本或决定将归档素材接入角色包之前必读。
 
 - [macOS 音乐联动（2026-11-08）](PR-REPORT-MAC-MUSIC-2026-11-08.md)：歌词 / 切歌暂停 / 自动唱歌 / 「打开〈播放器〉给主人放歌」四条链路补 macOS 实现——读系统「正在播放」经 `/usr/bin/osascript` 常驻 JXA 助手（15.4 起 MediaRemote 只回应 `com.apple.*` 进程）、命令走 `MRMediaRemoteSendCommand`、唱歌以「正在播放」为准（mac 无峰值表）、`.app` 定位与 `open` 启动；Windows 路径不变。**未在真 Mac 上验收**，验收命令（`scripts/probe_mac_now_playing.py`）与未验证项见报告 §五/§七。改 `pet/music/mac_media.py`、`now_playing` 的 darwin 分支、mac 唱歌门或 `players` 的 `.app` 定位，或排查「Mac 上没歌词 / 不唱 / 切歌没反应」时必读。

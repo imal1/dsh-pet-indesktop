@@ -3022,11 +3022,14 @@ def test_new_player_entries_click_routes_its_own_key_through_the_shared_worker(m
     点击路径（注册表建的菜单项 → action.trigger() → worker），核对 worker 收到的
     播放器键与传给系统媒体控制的 exe basename。
     """
+    from types import SimpleNamespace
+
     from PySide6.QtWidgets import QApplication
 
     from pet.music import players as music_players, now_playing
     from pet.context_menus import shared
 
+    monkeypatch.setattr(music_players, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(music_players, "warm_cache_async", lambda key, manual="": True)
     monkeypatch.setattr(
         music_players, "cached_player",
