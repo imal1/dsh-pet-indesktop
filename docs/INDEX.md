@@ -145,6 +145,8 @@
 
 ## PR 报告存档
 
+- [PC2005 角色资源原件与校验（2026-12-02）](PR-REPORT-PC2005-ASSETS-2026-12-02.md)：检索原件位置、更新上游固定版本或决定将归档素材接入角色包之前必读。
+
 - [macOS 音乐联动（2026-11-08）](PR-REPORT-MAC-MUSIC-2026-11-08.md)：歌词 / 切歌暂停 / 自动唱歌 / 「打开〈播放器〉给主人放歌」四条链路补 macOS 实现——读系统「正在播放」经 `/usr/bin/osascript` 常驻 JXA 助手（15.4 起 MediaRemote 只回应 `com.apple.*` 进程）、命令走 `MRMediaRemoteSendCommand`、唱歌以「正在播放」为准（mac 无峰值表）、`.app` 定位与 `open` 启动；Windows 路径不变。**未在真 Mac 上验收**，验收命令（`scripts/probe_mac_now_playing.py`）与未验证项见报告 §五/§七。改 `pet/music/mac_media.py`、`now_playing` 的 darwin 分支、mac 唱歌门或 `players` 的 `.app` 定位，或排查「Mac 上没歌词 / 不唱 / 切歌没反应」时必读。
 
 - [Agent 联动接入 AstrBot（2026-11-06）](PR-REPORT-ASTRBOT-AGENT-LINK-2026-11-06.md)：第五个内置联动通道——随包 AstrBot 插件（`integrations/astrbot-pet-bridge/`）一键装进 `<data>/plugins/`，事件写在 AstrBot data 目录（Docker 挂载友好）；含真实 AstrBot 4.29.4 + WebChat 实机整链记录。维护 AstrBot 联动、排查「AstrBot 回复完了桌宠还在忙」时必读。**先例**：AstrBot 流式回复不触发 `after_message_sent`，回合收尾必须以 `on_llm_response` 为准；流式 + LLM 报错没有任何收尾钩子，靠插件 180s 静默回收。

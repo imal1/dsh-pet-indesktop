@@ -55,6 +55,13 @@ SOFTWARE.
   此类同人素材按 CC BY-NC-SA 类条款发布，**仅限个人非商业使用**，
   使用须保留署名与来源，不得用于任何商业/盈利场景。
 
+### PC2005 原件归档
+
+来源为 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)。[文件清单](upstream/pc2005-dsh-pet/manifest.json) 按上游路径列出每个原件的版本、内容哈希及本地位置，包括已随本项目保存的相同文件。此次归档逐字节保留原件。接收与验收记录见[资源报告](docs/PR-REPORT-PC2005-ASSETS-2026-12-02.md)。
+
+- 动画 WebM、由动画生成的预览 GIF、动作及图标生成提示词沿用上游素材声明。角色原型「溟月」作者为上善无形，女仆鲸鱼娘设计作者为 ZipZipPipe。上游注明形象采用 CC BY-NC-SA 4.0（署名、非商业、相同方式共享），并要求在衍生项目公开渠道标注原仓库。[固定版本许可说明](https://github.com/PC2005-cloud/dsh-pet/blob/bea9f734ae540a5815db0dacee38093fd79c9a02/README.md#许可) · [形象作者声明](https://www.bilibili.com/opus/1247156596114456581) · [许可文本](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- 上游许可段明确列举动画、提示词和源视频。对清单中 `memes/*`、`pic/**`、`logo.png`、`main-character.png`、`sound/click-duck.wav`，尚未确认逐件独立的再分发条款；对应的 40 张图片和 1 个音效均按原路径列在清单中，供维护者决定公开分发范围。当前新增原件仅存于仓库归档目录。
+
 ---
 
 ## 3. lunar-python（农历与 24 节气换算）

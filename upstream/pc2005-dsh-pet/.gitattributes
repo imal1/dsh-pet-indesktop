@@ -1,0 +1,3 @@
+# Upstream originals must round-trip byte for byte, including prompt line endings.
+/prompts/** -text whitespace=-trailing-space
+/dsh-pet/assets/** -text
