@@ -2,6 +2,10 @@
 
 > 本文件用于防止聊天功能开发、调试或重新打包时误覆盖稳定版产物。
 
+## 桌面版 Release 版本号
+
+本仓库沿用 MerZlin 的三段式版本号。上游基线为 [v4.4.0](https://github.com/MerZlin/dsh-pet-indesktop/releases/tag/v4.4.0)，本仓库从 `v4.4.1` 接续。正式标签使用 `v` 加上 `pet/__init__.py` 中的 `__version__`。
+
 ## 冻结文件
 
 以下两个文件名视为稳定版固定入口，未经用户明确要求不得覆盖、重打或改名替换：

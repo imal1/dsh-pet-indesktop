@@ -195,9 +195,12 @@ for variant in "${variant_list[@]}"; do
 import plistlib
 import sys
 from pathlib import Path
+from pet import __version__
 
 path = Path(sys.argv[1])
 info = plistlib.loads(path.read_bytes())
+info["CFBundleShortVersionString"] = __version__
+info["CFBundleVersion"] = __version__
 info["LSUIElement"] = True
 path.write_bytes(plistlib.dumps(info))
 MACOS_PLIST

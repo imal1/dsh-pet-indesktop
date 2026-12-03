@@ -1,7 +1,7 @@
 # macOS 音乐联动（2026-11-08）
 
 > **基线**：`34d810b`（chore(update): update.json 指向 v4.4.0）
-> **分支**：`claude/magical-galileo-9mftoe`　**日期**：`2026-11-08`
+> **分支**：`feat/mac-music`（开发时为 `claude/magical-galileo-9mftoe`）　**日期**：`2026-11-08`
 > **范围**：18 个文件 + 3 张截图（实现 8〔新增 1〕、测试 6〔新增 4〕、脚本 1、文档 3），`+2588 / −40`（含本报告 281 行）
 > **关联**：[SMTC 媒体类型过滤](PR-REPORT-SMTC-MEDIA-TYPE-2026-10-06.md)（否决规则与唱歌探针的来源）、
 > [Firefox 媒体标识](PR-REPORT-FIREFOX-MEDIA-SESSION-2026-10-20.md)（浏览器识别口径）、
@@ -10,6 +10,7 @@
 **验收边界（先说清）**：本 PR 在 Linux 开发容器里完成，**没有在真 Mac 上运行过**。
 §五写明了哪些是真实执行过的、哪些只被替身覆盖、以及 Mac 上验收要跑的探针命令。
 不把「测试绿」写成「Mac 上可用」。
+（2026-11-13 补：真 Mac 上跑过一次只读探针，已确认项与仍未验证项见 §九；验收仍未完成。）
 
 ## 一、核心特性
 
@@ -279,3 +280,133 @@ Core Audio tap 授权——为一个唱歌动画向用户要录屏权限不值�
 - 影响面：只有 darwin 分支与 `is_browser_session` 的一张新表；Windows / Linux 路径不变。
 - 无新配置键、无迁移、不写盘；助手进程随本进程退出（管道 EOF）或空闲 30 s 退出，不留残留。
 - 回滚：`git revert` 本 PR 即可，无落盘状态。
+
+## 九、第二轮：真 Mac 探针记录（2026-11-13）
+
+§五第 6 条写明「报告追加真机输出后才算验收」。本节是第一次在真 Mac 上跑探针的原始记录——
+**只完成了一部分**，没完成的部分逐条写在下面，不把「探针能跑」写成「Mac 上已验收」。
+
+**环境**：macOS 27.2（26B123）/ arm64 / CPython 3.13.18（仓库 `.venv`），分支 `feat/mac-music` @ `3764740`。
+探针开始时没有任何应用在播放；没有替用户启动播放器，也没有用 `--toggle` 改动用户的播放状态。
+
+```text
+$ python scripts/probe_mac_now_playing.py --watch 10
+macOS 27.2  machine=arm64  python=3.13.18  frozen=False
+== 1. 助手脚本原始往返（osascript -l JavaScript）
+   exit=0
+   stdout={"ok":true,"item":null,"id":"probe"}
+== 2. 常驻助手读取（产品路径，首个请求含助手启动）
+   首读: 没有读到「正在播放」（没有应用在播，或读取不可用——看第 1 项）
+   首读耗时 32.7 ms
+   稳态 20 次：中位 0.13 ms，最大 0.67 ms，助手 pid=98231
+   第 1 秒: 没有读到「正在播放」（没有应用在播，或读取不可用——看第 1 项）
+   ……（第 2–10 秒同上，共 10 行）
+== 3. 产品层（now_playing）看到的结果
+   allow_browser=False: None（不显示、不取词、不唱歌）
+   allow_browser=True: None（不显示、不取词、不唱歌）
+   唱歌探针事实表=()  song_session_playing(浏览器关)=False
+== 4. 播放器定位（右键「打开…给主人放歌」）
+   网易云音乐: /Applications/NeteaseMusic.app  bundle id=com.netease.163music  (0.5 ms)
+   QQ音乐: 未找到  (32.4 ms)
+   酷狗音乐: 未找到  (13.7 ms)
+   汽水音乐: /Applications/汽水音乐.app  bundle id=com.soda.music  (0.0 ms)
+{"helper_pid": 98231}
+exit=0
+```
+
+**这次真机确认了什么**
+
+| # | 结论 | 依据 | 对照（§四 / §七 的替身数字或悬念） |
+|---|---|---|---|
+| 1 | 真 `/usr/bin/osascript -l JavaScript` 能跑起助手脚本并按行协议应答，没有落进「不可用」分支 | 第 1 项 `exit=0`、`"ok":true`、id 回带 | §五第 2 条此前只在 Node 替身上成立 |
+| 2 | 助手启动 + 首次应答 **32.7 ms**（1 次） | 第 2 项 | Node 替身 23.3 ms |
+| 3 | 稳态往返中位 **0.13 ms**、最大 0.67 ms（20 次，同一助手 pid） | 第 2 项 | Node 替身中位 0.065 ms |
+| 4 | 「没有正在播放」这条边界在真机上的产品层结果：不显示、不取词、不唱歌 | 第 3 项 | 此前只有替身用例 |
+| 5 | 网易云 Mac 版包名与 bundle id 与代码一致（`NeteaseMusic.app` / `com.netease.163music`），包名命中 0.5 ms | 第 4 项 | §四替身 0.02 ms |
+| 6 | 汽水音乐 Mac 版 bundle id 实为 `com.soda.music`，与 `_MAC_APPS` 里的值一致 | 第 4 项 | 解掉 §七第 5 条里汽水的那一半 |
+| 7 | 未安装的播放器（QQ音乐 / 酷狗）走到浅扫未命中：32.4 ms / 13.7 ms（本机 `/Applications` 40 个条目） | 第 4 项 | §四替身（160 个应用）中位 16.5 ms |
+
+**仍未验证（§七第 1 条继续有效）**
+
+1. **读到曲目时的字段形状**：`item` 为 `null` 时走不到 `NSNumber` / `NSDate` 的 unwrap，标题 / 时长 / 进度
+   外推都没有被真系统的值检验过。另外，`"item":null` 本身分不出「确实没有应用在播」和「系统对这次
+   查询给了空结果」——要在放歌时复跑 `--watch 10` 才能排除后者。
+2. **`MRMediaRemoteSendCommand`**：没有跑 `--toggle`（会暂停 / 恢复用户正在听的东西），切歌 / 暂停
+   在 macOS 27.2 上对普通进程是否仍有效，未知。
+3. **桌宠内的用户可见行为**：气泡歌词、唱歌动画、右键「打开网易云音乐给主人放歌」都没有在真机上看过。
+4. **QQ音乐 / 酷狗 Mac 版**：本机未安装，包名与 bundle id（`com.tencent.QQMusicMac` / `com.kugou.mac.Music`）
+   仍未在真机复核。
+5. 助手进程常驻内存未采样（§四第 4 条仍是空缺）。
+
+## 十、第三轮：真 Mac 全量暴露的 6 条失败与修复（2026-11-13）
+
+首轮全量是在 Linux 容器里跑的（§六），darwin 分支在那里不会被走到。推送前第一次在 **macOS 主机**上跑
+全量（macOS 27.2 / arm64 / CPython 3.13.18，`python scripts/ci_shards.py` 四分片），本分支比基线多出
+**6 条失败**——同一台机器、同一解释器下，不含本 PR 的分支这 6 条全过。上游 CI 有 `macos-latest` 任务，
+不修的话那一格会红。
+
+### 失败与根因
+
+| # | 用例 | 现象 | 根因 |
+|---|---|---|---|
+| 1–3 | `test_now_playing_session_probe.py`：`test_os_request_happens_on_probe_thread_not_the_caller`、`test_probe_survives_sampling_errors_and_still_exits`、`test_gate_uses_probe_facts_and_takes_effect_without_resampling` | 假 WinRT 一次都没被问到，探针「没有采样」 | 这些是 Windows SMTC 采样路径的线程 / 超时契约用例，靠 `_import_winrt` 打桩。本 PR 新增的 `_read_session_facts` 在 darwin 上改读 MediaRemote，mac 主机上桩被绕过，还会真的起 `osascript` 助手 |
+| 4 | `test_menu_layout.py::test_new_player_entries_click_routes_its_own_key_through_the_shared_worker` | `played=['']`，期望 `['kugou.exe']` | 用例用 `D:/players/kugou.exe` 假路径、断言 exe 名；本 PR 新增的 `music_players.session_key` 在 darwin 上取 bundle id，对非 `.app` 路径是空串 |
+| 5 | `test_music_player_cache.py::test_launch_player_resolves_in_worker_thread_not_calling_thread` | `'' == 'cloudmusic.exe'` | 同 #4 |
+| 6 | `test_settings_copy_lint.py::test_no_jargon_outside_advanced_groups` | `music_lyric: ['QQ']` | mac 口径的「显示歌词」说明举例写了「QQ音乐」，`QQ` 被缩写判据命中；这段文案只在 darwin 渲染，Windows / Linux 上 lint 看不到 |
+
+#1–#5 的产品行为是对的（mac 路径另有 `test_now_playing_mac.py` / `test_music_launch_mac.py` 覆盖），错在既有用例
+没有声明自己守的是 Windows 口径；#6 是文案问题。
+
+### 修改文件说明（本轮）
+
+| 文件 | 增删 | 改动与原因 |
+|---|---|---|
+| `tests/test_now_playing_session_probe.py` | +8 / −1 | 假 WinRT 桩 `_install` 里把 `sys.platform` 钉成 `win32`：本文件守的是 Windows 采样路径。该路径上的平台分支只有 `_firefox_app_ids`（非 Windows 主机上 `import winreg` 失败即返回空集，与不钉时结果相同） |
+| `tests/test_menu_layout.py` | +7 | 菜单建完之后、触发点击之前钉 `win32`（建菜单仍按本机平台）；断言的会话身份是 exe 名 |
+| `tests/test_music_player_cache.py` | +3 | 同上，沿用同文件既有的 `monkeypatch.setattr(sys, "platform", "win32")` 写法 |
+| `pet/music/settings.py` | +3 / −1 | mac 口径「显示歌词」说明的播放器举例去掉「QQ音乐」（「等」已涵盖），并留注释说明原因。不走 `_ROW_WHITELIST`：`music_lyric` 行三个平台都有，而 `QQ` 只在 mac 口径里，登记后防腐烂用例会在 Windows / Linux 判它失效 |
+| `tests/test_settings_copy_lint.py` | +23 | 新增 `test_mac_music_hints_are_jargon_free_on_every_host`：强制 darwin 直接取「显示歌词」「音乐自动唱歌」两段说明过同一套判据，让三端 CI 都能拦下这类只在 mac 渲染的文案 |
+
+`docs/screenshots/mac-music-2026-11-08/page_darwin_lyrics.png` 是改文案之前截的，图里的举例比现在多「QQ音乐、」
+四个字，未重截。
+
+### 测试与验证（本轮，macOS 主机）
+
+| 门 | 命令 | 结果 |
+|---|---|---|
+| 先红 | 修复前 `python scripts/ci_shards.py` | **9001 passed, 82 skipped, 9 failed**（上表 6 条 + 基线既有 3 条） |
+| 先红（新用例） | 改文案前 `pytest tests/test_settings_copy_lint.py` | 2 failed：新用例 `mac 口径的「显示歌词」说明出现黑话：['QQ']` + 上表 #6 |
+| 后绿（受影响 9 个文件） | `pytest -q tests/test_settings_copy_lint.py tests/test_now_playing_session_probe.py tests/test_music_player_cache.py tests/test_menu_layout.py tests/test_music_player_settings.py` + 四个 mac 新文件 | **295 passed** |
+| 静态检查 | `ruff check pet/ tests/ scripts/probe_mac_now_playing.py`；`git diff --check` | All checks passed |
+| 全量 | `python scripts/ci_shards.py`（四片合计 644 s） | **9008 passed, 82 skipped, 3 failed** |
+| 满载 3 遍 | 12 个忙循环占满 12 核，同时跑四个 mac 新文件 + `test_now_playing_session_probe.py` + `test_music_player_cache.py` + `test_settings_copy_lint.py` ×3 | 3 次均 **171 passed**（各约 6.3 s） |
+
+**剩下的 3 条失败是基线既有的**：`test_balance.py` ×2、`test_memory_recall.py::test_manual_pin_remember_topic_unarchives`，
+在未改动的上游 `main`（`34d810b`）独立 worktree 里单独复跑同样失败（即 §六登记的 6 条里与字体度量无关的那 3 条；
+另外 3 条字体度量相关的在本机不失败）。
+
+**如实登记的一次挂起**：修复后那轮全量里，第 3 片的 pytest 进程在 2370 条全部通过、打印完汇总之后**没有退出**，
+以约 95% CPU 自旋了两个多小时。`sample` 取样显示主线程在 `exit()` 的析构阶段：
+`onnxruntime::OneDsTelemetry::Shutdown → LogManagerImpl::FlushAndTeardown → TransmissionPolicyManager::handleStop`
+循环 `cthread_yield`。手动结束该进程后第 4 片照常跑完。修复前那轮的第 3 片正常退出，这次挂起只出现一次、
+未复现；本 PR 不引用 onnxruntime，成因没有进一步排查。
+
+## 十一、第四轮：Windows 主机上的 8 条失败（2026-11-14）
+
+在 fork 的 GitHub Actions（`windows-latest`，构建工作流的主套件门禁，run `43468659607`）上第一次把本分支放到
+**Windows 主机**跑全量：`8 failed, 9125 passed, 17 skipped`。8 条全在本 PR 新增的 mac 测试里，Linux 容器与 macOS
+主机上都看不到。
+
+| 用例 | 根因 |
+|---|---|
+| `test_mac_media.py` 中用到替身助手进程的 7 条（`test_reads_now_playing_through_a_persistent_helper` 等） | `mac_media` 的读循环用 `select.select` 等管道可读；Windows 的 `select` 只认套接字，替身助手的应答永远读不到 |
+| `test_music_launch_mac.py::test_open_mac_app_runs_launchservices_with_a_timeout` | 把包内二进制路径收回到 `.app` 用的是本机路径规则，Windows 主机上 POSIX 路径被按反斜杠处理 |
+
+这两处产品代码只在 `sys.platform == "darwin"` 时运行，所以修法是让这些用例在 Windows 主机上跳过，产品代码不动：
+
+| 文件 | 增删 | 改动 |
+|---|---|---|
+| `tests/test_mac_media.py` | +5 | `fake_helper` 夹具在 `win32` 上 `pytest.skip`（覆盖所有起替身助手的用例） |
+| `tests/test_music_launch_mac.py` | +5 | 该用例加 `skipif(sys.platform == "win32")`，补 `import sys` |
+
+验证：macOS 主机上这两个文件照常全过（连同报告纪律用例共 268 passed），ruff 通过；Windows 上的效果要等下一轮 CI 才能确认，本机无法验证。

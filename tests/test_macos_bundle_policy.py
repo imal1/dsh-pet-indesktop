@@ -4,6 +4,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from pet import __version__
+
 
 def test_macos_bundle_starts_as_agent_before_optional_main_dock_icon(tmp_path):
     script = Path("scripts/build_macos.sh").read_text(encoding="utf-8")
@@ -16,4 +18,5 @@ def test_macos_bundle_starts_as_agent_before_optional_main_dock_icon(tmp_path):
     subprocess.run([sys.executable, "-", str(path)], input=code, text=True, check=True)
     assert plistlib.loads(path.read_bytes()) == {
         "CFBundleName": "pet", "OtherKey": [1, 2], "LSUIElement": True,
+        "CFBundleShortVersionString": __version__, "CFBundleVersion": __version__,
     }
